@@ -1,0 +1,368 @@
+{% extends 'base.html' %}
+
+{% block title %}Scrabble - Gaming Hub{% endblock %}
+
+{% block head %}
+<style>
+    :root {
+        --active-theme: var(--theme-scrabble);
+        --active-theme-alt: var(--theme-scrabble-alt);
+    }
+    
+    .all-racks-container {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        width: 100%;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        padding: 20px;
+        margin-top: 15px;
+    }
+    
+    .player-rack-row {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.01);
+        border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+    
+    .player-rack-row.active-rack-row {
+        background: rgba(239, 68, 68, 0.06);
+        border-color: rgba(239, 68, 68, 0.2);
+        box-shadow: 0 0 10px rgba(239, 68, 68, 0.1);
+    }
+    
+    .rack-title-badge {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        width: 100px;
+    }
+
+    /* Tile Bag styles */
+    .tile-bag-summary {
+        font-size: 12px;
+        color: hsl(var(--text-secondary));
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+        padding-bottom: 6px;
+        margin-bottom: 6px;
+    }
+    .tile-bag-distribution {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        font-size: 11px;
+        font-family: monospace;
+        color: #ffffff;
+    }
+    .tile-bag-item {
+        background: rgba(255,255,255,0.04);
+        padding: 2px 6px;
+        border-radius: 4px;
+        border: 1px solid rgba(255,255,255,0.02);
+    }
+    
+    /* Turn History styles */
+    .turn-history-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        border-radius: 12px;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .turn-history-header {
+        font-size: 11px;
+        color: hsl(var(--text-secondary));
+        display: flex;
+        justify-content: space-between;
+        font-weight: 600;
+    }
+    .turn-history-tiles {
+        display: flex;
+        gap: 4px;
+    }
+    .mini-scrabble-tile {
+        width: 24px;
+        height: 24px;
+        background: radial-gradient(circle at 30% 30%, #fbe8c7 0%, #d8a063 100%);
+        border: 1px solid #7c4c23;
+        border-radius: 4px;
+        color: #3b1d09;
+        font-size: 13px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        text-shadow: 0 1px 0 rgba(255,255,255,0.3);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    .mini-scrabble-tile .mini-tile-score {
+        font-size: 5px;
+        position: absolute;
+        bottom: 1px;
+        right: 1px;
+        font-weight: 900;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <!-- Sidebar Control Panel -->
+    <aside class="sidebar-panel glass-panel-heavy">
+        <h3 class="panel-title"><i class="fa-solid fa-gears"></i> Settings</h3>
+        
+        <div class="control-group">
+            <label class="control-label">Board Dimension (NxN)</label>
+            <input type="number" id="boardSize" class="control-input" value="15" min="3" max="15" onchange="initScrabbleBoard()">
+        </div>
+        
+        <div class="control-group">
+            <label class="control-label">Player Count</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="secondary-btn" style="padding: 10px 16px; border-radius: 12px; font-weight: bold; flex: 1;" onclick="adjustPlayerCount(-1)">-</button>
+                <input type="number" id="scrabblePlayersCount" class="control-input" value="2" min="1" max="100" style="text-align: center; flex: 2;" onchange="updatePlayerConfig()">
+                <button class="secondary-btn" style="padding: 10px 16px; border-radius: 12px; font-weight: bold; flex: 1;" onclick="adjustPlayerCount(1)">+</button>
+            </div>
+        </div>
+
+        <div id="playerConfigs" class="control-group" style="gap: 10px; max-height: 150px; overflow-y: auto; padding-right: 5px;">
+            <!-- Generated dynamically in scrabble.js -->
+        </div>
+
+        <div class="control-group">
+            <label class="control-label">Algorithms Selector</label>
+            <select id="searchAlgo" class="control-select" onchange="updateAlgorithmHeader()">
+                <option value="BFS">BFS</option>
+                <option value="DFS">DFS</option>
+                <option value="UCS">UCS</option>
+                <option value="ASTAR">A*</option>
+                <option value="GREEDY">Greedy Best First</option>
+                <option value="BACKTRACKING">Backtracking</option>
+                <option value="FORWARD_CHECKING">Forward Checking</option>
+                <option value="CSP">CSP</option>
+                <option value="MINIMAX">Minimax</option>
+                <option value="ALPHA_BETA">Alpha Beta Pruning</option>
+                <option value="MIN_CONFLICTS">Min Conflicts</option>
+                <option value="HMM">HMM (Hidden Markov Model)</option>
+                <option value="BAYES_NET">Bayesian Network</option>
+            </select>
+        </div>
+
+        <!-- Game stopwatch timer -->
+        <div class="control-group">
+            <label class="control-label"><i class="fa-solid fa-stopwatch"></i> Match Timer</label>
+            <div id="gameTimer" style="font-size: 20px; font-weight: 700; color: hsl(var(--theme-scrabble-alt)); font-family: monospace; text-align: center; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">00:00</div>
+        </div>
+
+        <!-- Total Match Cost -->
+        <div class="control-group">
+            <label class="control-label"><i class="fa-solid fa-coins"></i> Total Match Cost</label>
+            <div id="totalMatchCost" style="font-size: 20px; font-weight: 700; color: hsl(var(--theme-scrabble)); font-family: monospace; text-align: center; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">0</div>
+        </div>
+
+        <!-- Min Conflicts Statistics Panel -->
+        <div class="control-group" id="conflictsPanel" style="display: none; background: rgba(239, 68, 68, 0.15); padding: 12px; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.3);">
+            <label class="control-label" style="margin-bottom: 4px; color: #f87171;"><i class="fa-solid fa-triangle-exclamation"></i> Min Conflicts</label>
+            <div id="conflictsValue" style="font-size: 20px; font-weight: 800; text-align: center; color: #f87171;">0</div>
+        </div>
+
+        <!-- Win probabilities panel -->
+        <div class="control-group" id="probabilityPanel" style="display: none; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05);">
+            <label class="control-label" style="margin-bottom: 8px;"><i class="fa-solid fa-chart-pie"></i> Win Probabilities (Bayes)</label>
+            <div id="playerProbabilities" style="display: flex; flex-direction: column; gap: 8px;">
+                <!-- Filled dynamically -->
+            </div>
+        </div>
+
+        <!-- HMM predictions panel -->
+        <div class="control-group" id="hmmPanel" style="display: none; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-top: -10px;">
+            <label class="control-label" style="margin-bottom: 8px; color: hsl(var(--active-theme-alt));"><i class="fa-solid fa-clock-rotate-left"></i> Next Step Prediction (HMM)</label>
+            <div id="hmmPredictionValue" style="font-size: 13px; color: white; line-height: 1.4;">
+                <!-- Filled dynamically -->
+            </div>
+        </div>
+
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button class="primary-btn" id="btnStart" onclick="startGame()"><i class="fa-solid fa-play"></i> Start</button>
+            <button class="secondary-btn" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #f87171;" id="btnStop" onclick="stopGame()" disabled><i class="fa-solid fa-square"></i> Stop</button>
+        </div>
+        
+        <!-- Scorecard Table -->
+        <div class="control-group" style="margin-top: 10px;">
+            <label class="control-label">Scoreboard</label>
+            <div id="scoreboard" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="font-size: 13px; text-align: center; color: hsl(var(--text-secondary));">Game not started.</div>
+            </div>
+        </div>
+
+        <!-- Tile Bag Panel -->
+        <div class="control-group" style="margin-top: 10px;">
+            <label class="control-label"><i class="fa-solid fa-bag-shopping"></i> Tile Bag Inventory</label>
+            <div id="tileBagContents" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto;">
+                <div style="font-size: 13px; text-align: center; color: hsl(var(--text-secondary));">Game not started.</div>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="secondary-btn" id="btnHint" onclick="requestHint()" disabled><i class="fa-solid fa-lightbulb"></i> Hint</button>
+            <button class="secondary-btn" onclick="resetGame()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+        </div>
+    </aside>
+
+    <!-- Main Interactive Arena -->
+    <section class="arena-panel">
+        <div class="glass-panel" style="padding: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 28px; color: hsl(var(--theme-scrabble));" id="algoHeaderTitle"><i class="fa-solid fa-font"></i> Scrabble</h2>
+            </div>
+            <div id="turnDisplay" style="font-size: 16px; font-weight: 700; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); padding: 10px 20px; border-radius: 12px; display: none;">
+                Active: <span id="activePlayerName" style="color: hsl(var(--theme-scrabble));">Player 1</span>
+            </div>
+        </div>
+
+        <!-- The Interactive Scrabble Board Grid -->
+        <div class="glass-panel game-board-container" style="background: rgba(0,0,0,0.25);">
+            <div id="boardWrapper" style="width: 100%; aspect-ratio: 1; max-width: 520px;">
+                <div class="scrabble-board" id="scrabbleBoard" style="width: 100%; height: 100%;">
+                    <!-- Dynamically drawn cells and multipliers -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Multi-Player Letter Rack Interface -->
+        <div class="all-racks-container">
+            <div class="control-label" style="margin-bottom: 5px;"><i class="fa-solid fa-layer-group"></i> Active Player Racks</div>
+            <div id="multiPlayerRacks" style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+                <!-- Multi-racks generated dynamically in JS -->
+            </div>
+            
+            <!-- Dynamic Actions Panel for Scrabble - online reference layout -->
+            <div style="display: flex; gap: 12px; width: 100%; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
+                <button class="primary-btn" id="btnConfirmPlacement" style="padding: 12px 24px; min-width: 120px;" onclick="confirmActivePlacement()" disabled><i class="fa-solid fa-check"></i> Submit</button>
+                <button class="secondary-btn" id="btnSwap" style="padding: 12px 24px; min-width: 120px;" onclick="swapSelectedTiles()" disabled><i class="fa-solid fa-right-left"></i> Swap</button>
+                <button class="secondary-btn" id="btnSkip" style="padding: 12px 24px; min-width: 120px;" onclick="skipTurn()" disabled><i class="fa-solid fa-forward"></i> Skip</button>
+                <button class="secondary-btn" id="btnCancelPlacement" style="padding: 12px 24px; min-width: 120px; background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #f87171;" onclick="cancelActivePlacement()" disabled><i class="fa-solid fa-rotate-left"></i> Clear Temp</button>
+            </div>
+        </div>
+
+        <!-- Live Statistics Panel -->
+        <div class="stats-panel-grid">
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statNodes">0</div>
+                <div class="stat-label">Candidate Nodes Checked</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statExplored">0</div>
+                <div class="stat-label">Valid Combos Found</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statTime">0.00</div>
+                <div class="stat-label">Search Time (ms)</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="bagCount">100</div>
+                <div class="stat-label">Remaining Bag Tiles</div>
+            </div>
+        </div>
+
+        <!-- Turn History and Word Suggestions -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%;">
+            <div class="glass-panel" style="padding: 20px;">
+                <h4 style="font-size: 15px; margin-bottom: 12px;"><i class="fa-solid fa-history"></i> Turn History</h4>
+                <div class="path-log-panel" id="turnHistoryLog" style="height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
+                    <div style="color: hsl(var(--text-secondary)); font-size: 13px; text-align: center; padding: 20px 0;">No turns completed yet.</div>
+                </div>
+            </div>
+            <div class="glass-panel" style="padding: 20px;">
+                <h4 style="font-size: 15px; margin-bottom: 12px;"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Hints & Word Suggestions</h4>
+                <div class="path-log-panel" id="suggestionLog" style="height: 220px;">
+                    <div style="color: hsl(var(--text-secondary)); font-size: 13px; text-align: center; padding: 20px 0;">Click 'Hint' to scan solutions.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Variables, Domains, Constraints Panel (VDC) -->
+        <div class="vdc-container glass-panel">
+            <div class="vdc-box">
+                <div class="vdc-heading">Variables ($X$)</div>
+                <ul class="vdc-list" id="vdcVariables">
+                    <!-- Updated dynamically in JS -->
+                </ul>
+            </div>
+            <div class="vdc-box">
+                <div class="vdc-heading">Domains ($D$)</div>
+                <ul class="vdc-list" id="vdcDomains">
+                    <!-- Updated dynamically in JS -->
+                </ul>
+            </div>
+            <div class="vdc-box">
+                <div class="vdc-heading">Constraints ($C$)</div>
+                <ul class="vdc-list" id="vdcConstraints">
+                    <!-- Updated dynamically in JS -->
+                </ul>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Premium Glassmorphic Modal for Blank Tile Letter Selection -->
+<div id="blankTileModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px); z-index: 1000; align-items: center; justify-content: center; transition: all 0.3s ease;">
+    <div class="glass-panel-heavy" style="max-width: 440px; width: 95%; padding: 25px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(18, 18, 24, 0.95); box-shadow: 0 20px 40px rgba(0,0,0,0.5); text-align: center; display: flex; flex-direction: column; gap: 16px; transform: scale(0.95); transition: transform 0.3s ease;" id="blankTileModalContent">
+        <div style="font-size: 32px; color: hsl(var(--theme-scrabble));"><i class="fa-solid fa-square-plus"></i></div>
+        <h3 style="font-size: 18px; font-weight: 700; margin: 0; color: #ffffff;">Blank Tile Played</h3>
+        <p style="font-size: 12px; color: hsl(var(--text-secondary)); margin: 0; line-height: 1.4;">
+            Choose which letter from the alphabet this blank tile represents:
+        </p>
+        
+        <!-- A-Z Alphabet Grid -->
+        <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0;">
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('A')" style="padding: 8px; font-weight: bold; font-size: 14px;">A</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('B')" style="padding: 8px; font-weight: bold; font-size: 14px;">B</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('C')" style="padding: 8px; font-weight: bold; font-size: 14px;">C</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('D')" style="padding: 8px; font-weight: bold; font-size: 14px;">D</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('E')" style="padding: 8px; font-weight: bold; font-size: 14px;">E</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('F')" style="padding: 8px; font-weight: bold; font-size: 14px;">F</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('G')" style="padding: 8px; font-weight: bold; font-size: 14px;">G</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('H')" style="padding: 8px; font-weight: bold; font-size: 14px;">H</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('I')" style="padding: 8px; font-weight: bold; font-size: 14px;">I</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('J')" style="padding: 8px; font-weight: bold; font-size: 14px;">J</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('K')" style="padding: 8px; font-weight: bold; font-size: 14px;">K</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('L')" style="padding: 8px; font-weight: bold; font-size: 14px;">L</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('M')" style="padding: 8px; font-weight: bold; font-size: 14px;">M</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('N')" style="padding: 8px; font-weight: bold; font-size: 14px;">N</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('O')" style="padding: 8px; font-weight: bold; font-size: 14px;">O</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('P')" style="padding: 8px; font-weight: bold; font-size: 14px;">P</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('Q')" style="padding: 8px; font-weight: bold; font-size: 14px;">Q</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('R')" style="padding: 8px; font-weight: bold; font-size: 14px;">R</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('S')" style="padding: 8px; font-weight: bold; font-size: 14px;">S</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('T')" style="padding: 8px; font-weight: bold; font-size: 14px;">T</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('U')" style="padding: 8px; font-weight: bold; font-size: 14px;">U</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('V')" style="padding: 8px; font-weight: bold; font-size: 14px;">V</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('W')" style="padding: 8px; font-weight: bold; font-size: 14px;">W</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('X')" style="padding: 8px; font-weight: bold; font-size: 14px;">X</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('Y')" style="padding: 8px; font-weight: bold; font-size: 14px;">Y</button>
+            <button class="secondary-btn letter-select-btn" onclick="selectBlankTileLetter('Z')" style="padding: 8px; font-weight: bold; font-size: 14px;">Z</button>
+        </div>
+        
+        <div style="display: flex; justify-content: center;">
+            <button class="secondary-btn" onclick="cancelBlankTileLetter()" style="padding: 8px 24px; border-radius: 8px; font-size: 13px; background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #f87171;"><i class="fa-solid fa-xmark"></i> Cancel Placement</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scrabble.js') }}"></script>
+{% endblock %}

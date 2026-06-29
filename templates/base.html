@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Board Game Hub{% endblock %}</title>
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Design Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- Premium Header and Nav -->
+    <header>
+        <nav class="nav-container glass-panel">
+            <div class="logo-section">
+                <a href="/" class="logo-section">
+                    <div class="logo-icon"><i class="fa-solid fa-microchip"></i></div>
+                    <div class="logo-text">AI Board <span>Game Hub</span></div>
+                </a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}"><i class="fa-solid fa-house"></i> Home</a></li>
+                <li><a href="/snakes" class="nav-link {% if request.path == '/snakes' %}active{% endif %}"><i class="fa-solid fa-arrow-up-right-dots"></i> Snakes</a></li>
+                <li><a href="/queens" class="nav-link {% if request.path == '/queens' %}active{% endif %}"><i class="fa-solid fa-chess-queen"></i> N-Queens</a></li>
+                <li><a href="/scrabble" class="nav-link {% if request.path == '/scrabble' %}active{% endif %}"><i class="fa-solid fa-font"></i> Scrabble</a></li>
+                <li><a href="/connect" class="nav-link {% if request.path == '/connect' or request.path == '/connect4' %}active{% endif %}"><i class="fa-solid fa-circle-dot"></i> Connect</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Main Content Block -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Modal Popup for Winners & Draw Announcements -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal-content glass-panel-heavy" id="modalContent">
+            <div class="modal-icon" id="modalIcon"><i class="fa-solid fa-trophy"></i></div>
+            <h2 class="modal-title" id="modalTitle">Victory declared!</h2>
+            <p class="modal-text" id="modalText">Player has won the match.</p>
+            <button class="primary-btn" onclick="closeResultModal()"><i class="fa-solid fa-rotate-left"></i> Play Again</button>
+        </div>
+    </div>
+
+    <!-- Unified Footer -->
+    <footer>
+        <p>&copy; 2026 AI Board Game Hub. Built using Python, Flask, and Advanced AI Algorithms. No placeholders.</p>
+    </footer>
+
+    <!-- Global scripts -->
+    <script>
+        function showResultModal(title, text, isDraw = false) {
+            const modal = document.getElementById('resultModal');
+            const mTitle = document.getElementById('modalTitle');
+            const mText = document.getElementById('modalText');
+            const mIcon = document.getElementById('modalIcon');
+            
+            mTitle.innerText = title;
+            mText.innerText = text;
+            
+            if (isDraw) {
+                mIcon.innerHTML = '<i class="fa-solid fa-handshake"></i>';
+                mIcon.style.color = '#a8a29e';
+                mIcon.style.textShadow = '0 0 15px rgba(168, 162, 158, 0.5)';
+            } else {
+                mIcon.innerHTML = '<i class="fa-solid fa-trophy"></i>';
+                // Active style will inherit based on game
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeResultModal() {
+            document.getElementById('resultModal').classList.remove('active');
+            // Trigger a reset if the reset function exists in the current page context
+            if (typeof resetGame === 'function') {
+                resetGame();
+            }
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

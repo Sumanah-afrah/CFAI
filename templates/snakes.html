@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}Snakes and Ladders - Gaming Hub{% endblock %}
+
+{% block head %}
+<style>
+    :root {
+        --active-theme: var(--theme-snakes);
+        --active-theme-alt: var(--theme-snakes-alt);
+    }
+    
+    @keyframes popGlow {
+        0% { transform: scale(0.3); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <!-- Sidebar Control Panel -->
+    <aside class="sidebar-panel glass-panel-heavy">
+        <h3 class="panel-title"><i class="fa-solid fa-gear"></i> Settings</h3>
+        
+        <div class="control-group">
+            <label class="control-label">Board Dimension (NxN)</label>
+            <input type="number" id="gridSize" class="control-input" value="10" min="3" max="15" onchange="initGameBoard()">
+        </div>
+        
+        <div class="control-group">
+            <label class="control-label">Player Count</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="secondary-btn" style="padding: 10px 16px; border-radius: 12px; font-weight: bold; flex: 1;" onclick="adjustPlayerCount(-1)">-</button>
+                <input type="number" id="playerCount" class="control-input" value="2" min="1" max="100" style="text-align: center; flex: 2;" onchange="updatePlayerConfig()">
+                <button class="secondary-btn" style="padding: 10px 16px; border-radius: 12px; font-weight: bold; flex: 1;" onclick="adjustPlayerCount(1)">+</button>
+            </div>
+        </div>
+
+        <div id="playerConfigs" class="control-group" style="gap: 10px; max-height: 200px; overflow-y: auto; padding-right: 5px;">
+            <!-- Generated dynamically in snakes.js -->
+        </div>
+
+        <div class="control-group">
+            <label class="control-label">Algorithms Selector</label>
+            <select id="searchAlgo" class="control-select" onchange="updateAlgorithmHeader()">
+                <option value="BFS">BFS</option>
+                <option value="DFS">DFS</option>
+                <option value="UCS">UCS</option>
+                <option value="ASTAR">A*</option>
+                <option value="GREEDY">Greedy Best First</option>
+                <option value="BACKTRACKING">Backtracking</option>
+                <option value="FORWARD_CHECKING">Forward Checking</option>
+                <option value="CSP">CSP</option>
+                <option value="MINIMAX">Minimax</option>
+                <option value="ALPHA_BETA">Alpha Beta Pruning</option>
+                <option value="MIN_CONFLICTS">Min Conflicts</option>
+                <option value="HMM">HMM (Hidden Markov Model)</option>
+                <option value="BAYES_NET">Bayesian Network</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label class="control-label">Random Board Seed</label>
+            <input type="number" id="boardSeed" class="control-input" value="42" onchange="initGameBoard()">
+        </div>
+
+        <!-- Game stopwatch timer -->
+        <div class="control-group">
+            <label class="control-label"><i class="fa-solid fa-stopwatch"></i> Match Timer</label>
+            <div id="gameTimer" style="font-size: 20px; font-weight: 700; color: hsl(var(--theme-snakes-alt)); font-family: monospace; text-align: center; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">00:00</div>
+        </div>
+
+        <!-- Total Match Cost -->
+        <div class="control-group">
+            <label class="control-label"><i class="fa-solid fa-coins"></i> Total Match Cost</label>
+            <div id="totalMatchCost" style="font-size: 20px; font-weight: 700; color: hsl(var(--theme-snakes)); font-family: monospace; text-align: center; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">0</div>
+        </div>
+
+        <!-- Min Conflicts Statistics Panel -->
+        <div class="control-group" id="conflictsPanel" style="display: none; background: rgba(239, 68, 68, 0.15); padding: 12px; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.3);">
+            <label class="control-label" style="margin-bottom: 4px; color: #f87171;"><i class="fa-solid fa-triangle-exclamation"></i> Min Conflicts</label>
+            <div id="conflictsValue" style="font-size: 20px; font-weight: 800; text-align: center; color: #f87171;">0</div>
+        </div>
+
+        <!-- Win probabilities panel -->
+        <div class="control-group" id="probabilityPanel" style="display: none; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05);">
+            <label class="control-label" style="margin-bottom: 8px;"><i class="fa-solid fa-chart-pie"></i> Win Probabilities (Bayes)</label>
+            <div id="playerProbabilities" style="display: flex; flex-direction: column; gap: 8px;">
+                <!-- Filled dynamically -->
+            </div>
+        </div>
+
+        <!-- HMM predictions panel -->
+        <div class="control-group" id="hmmPanel" style="display: none; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-top: -10px;">
+            <label class="control-label" style="margin-bottom: 8px; color: hsl(var(--active-theme-alt));"><i class="fa-solid fa-clock-rotate-left"></i> Next Step Prediction (HMM)</label>
+            <div id="hmmPredictionValue" style="font-size: 13px; color: white; line-height: 1.4;">
+                <!-- Filled dynamically -->
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button class="primary-btn" id="btnStart" onclick="startGame()"><i class="fa-solid fa-play"></i> Start</button>
+            <button class="secondary-btn" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #f87171;" id="btnStop" onclick="stopGame()" disabled><i class="fa-solid fa-square"></i> Stop</button>
+        </div>
+        
+        <div class="btn-row">
+            <button class="secondary-btn" id="btnRoll" onclick="manualRoll()" disabled><i class="fa-solid fa-dice"></i> Roll</button>
+            <button class="secondary-btn" onclick="requestHint()"><i class="fa-solid fa-lightbulb"></i> Hint</button>
+        </div>
+        
+        <button class="secondary-btn" onclick="resetGame()"><i class="fa-solid fa-rotate-right"></i> Reset Board</button>
+    </aside>
+
+    <!-- Main Interactive Arena -->
+    <section class="arena-panel">
+        <div class="glass-panel" style="padding: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 28px; color: hsl(var(--theme-snakes));" id="algoHeaderTitle"><i class="fa-solid fa-arrow-up-right-dots"></i> Snakes and Ladders</h2>
+            </div>
+            <!-- Active Turn Display -->
+            <div id="turnDisplay" style="font-size: 16px; font-weight: 700; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); padding: 10px 20px; border-radius: 12px; display: none;">
+                Active: <span id="activePlayerName" style="color: hsl(var(--theme-snakes));">Player 1</span>
+            </div>
+        </div>
+
+        <!-- The Responsive Grid and Canvas Wrapper -->
+        <div class="glass-panel game-board-container" style="background: rgba(0,0,0,0.2);">
+            <div id="boardWrapper" style="position: relative; width: 100%; aspect-ratio: 1; max-width: 550px; display: flex; align-items: center; justify-content: center;">
+                <div id="diceRollOverlay" class="glass-panel" style="position: absolute; width: 150px; height: 150px; z-index: 100; display: none; align-items: center; justify-content: center; font-size: 80px; font-weight: 800; color: white; background: rgba(13, 14, 18, 0.9); border: 2px solid hsl(var(--theme-snakes-alt)); box-shadow: 0 0 40px hsl(var(--theme-snakes-alt), 0.5); border-radius: 30px; animation: popGlow 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">🎲</div>
+                <div class="snakes-grid-container" id="snakesGrid" style="width: 100%; height: 100%;">
+                    <!-- Cells generated in JS -->
+                </div>
+                <canvas class="board-canvas" id="boardCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- Live Statistics Trackers -->
+        <div class="stats-panel-grid">
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statNodes">0</div>
+                <div class="stat-label">Nodes Expanded</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statExplored">0</div>
+                <div class="stat-label">Explored States</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statTime">0.00</div>
+                <div class="stat-label">Time (ms)</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statPath">0</div>
+                <div class="stat-label">Optimal Path Length</div>
+            </div>
+        </div>
+
+        <!-- Move History Logs -->
+        <div class="glass-panel" style="padding: 25px;">
+            <h4 style="font-size: 16px; margin-bottom: 12px;"><i class="fa-solid fa-list-ul"></i> Move Log & Path Tracking</h4>
+            <div class="path-log-panel" id="pathLog">
+                <div style="color: hsl(var(--text-secondary)); font-size: 13px; text-align: center; padding: 20px 0;">No moves recorded. Start game to roll.</div>
+            </div>
+        </div>
+
+        <!-- Variables, Domains, Constraints Panel (VDC) -->
+        <div class="vdc-container glass-panel">
+            <div class="vdc-box">
+                <div class="vdc-heading">Variables ($X$)</div>
+                <ul class="vdc-list" id="vdcVariables">
+                    <li>Player positions $P_1, P_2, \dots$</li>
+                </ul>
+            </div>
+            <div class="vdc-box">
+                <div class="vdc-heading">Domains ($D$)</div>
+                <ul class="vdc-list" id="vdcDomains">
+                    <li>Cell index $1 \le c \le N^2$</li>
+                </ul>
+            </div>
+            <div class="vdc-box">
+                <div class="vdc-heading">Constraints ($C$)</div>
+                <ul class="vdc-list" id="vdcConstraints">
+                    <li>Dice rolls $d \in \{1,\dots,6\}$</li>
+                    <li>Slightest overflow bounces back or invalidates move</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/snakes.js') }}"></script>
+{% endblock %}

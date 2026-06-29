@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Gaming Hub{% endblock %}
+
+{% block content %}
+<div class="hero-section" style="margin: 40px auto 20px; text-align: center;">
+    <h1 class="hero-title" style="font-size: 64px; text-align: center; background: linear-gradient(135deg, hsl(var(--theme-snakes)), hsl(var(--theme-connect))); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4)); font-family: 'Outfit', sans-serif;">Gaming Hub</h1>
+</div>
+
+<!-- Beautiful, Clean Game Grid with giant emojis and direct links -->
+<div class="games-grid" style="max-width: 1100px; margin: 20px auto 80px; gap: 40px;">
+    <!-- SNAKES & LADDERS CARD -->
+    <a href="/snakes" class="game-card glass-panel" style="--card-theme: var(--theme-snakes); height: 320px; padding: 40px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 20px; border-radius: 28px;">
+        <div style="font-size: 80px; filter: drop-shadow(0 8px 16px hsl(var(--theme-snakes), 0.3));">🎲</div>
+        <h3 class="card-title" style="font-size: 28px; margin: 0; font-family: 'Outfit', sans-serif;">Snakes & Ladders</h3>
+    </a>
+
+    <!-- N-QUEENS CARD -->
+    <a href="/queens" class="game-card glass-panel" style="--card-theme: var(--theme-queens); height: 320px; padding: 40px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 20px; border-radius: 28px;">
+        <div style="font-size: 80px; filter: drop-shadow(0 8px 16px hsl(var(--theme-queens), 0.3));">👑</div>
+        <h3 class="card-title" style="font-size: 28px; margin: 0; font-family: 'Outfit', sans-serif;">N-Queens</h3>
+    </a>
+
+    <!-- SCRABBLE CARD -->
+    <a href="/scrabble" class="game-card glass-panel" style="--card-theme: var(--theme-scrabble); height: 320px; padding: 40px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 20px; border-radius: 28px;">
+        <div style="font-size: 80px; filter: drop-shadow(0 8px 16px hsl(var(--theme-scrabble), 0.3));">🔠</div>
+        <h3 class="card-title" style="font-size: 28px; margin: 0; font-family: 'Outfit', sans-serif;">Scrabble</h3>
+    </a>
+
+    <!-- CONNECT FOUR CARD -->
+    <a href="/connect" class="game-card glass-panel" style="--card-theme: var(--theme-connect); height: 320px; padding: 40px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 20px; border-radius: 28px;">
+        <div style="font-size: 80px; filter: drop-shadow(0 8px 16px hsl(var(--theme-connect), 0.3));">🔴</div>
+        <h3 class="card-title" style="font-size: 28px; margin: 0; font-family: 'Outfit', sans-serif;">Connect</h3>
+    </a>
+</div>
+{% endblock %}

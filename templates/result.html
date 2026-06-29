@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}Game Results - Gaming Hub{% endblock %}
+
+{% block head %}
+<style>
+    :root {
+        --active-theme: 260, 85%, 65%;
+        --active-theme-alt: 290, 90%, 60%;
+    }
+    
+    .result-card {
+        max-width: 600px;
+        width: 90%;
+        margin: 60px auto;
+        padding: 50px 40px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .result-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(circle at 50% 30%, hsl(var(--active-theme), 0.15) 0%, transparent 70%);
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .trophy-glow {
+        font-size: 80px;
+        color: gold;
+        text-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+        animation: float 3s ease-in-out infinite;
+        z-index: 1;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+
+    .winner-announcement {
+        font-size: 36px;
+        background: linear-gradient(135deg, #fff, hsl(var(--active-theme-alt)));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 5px;
+        z-index: 1;
+    }
+
+    .scores-table-container {
+        z-index: 1;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+    .scores-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .scores-table th {
+        color: hsl(var(--text-secondary));
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .scores-table td {
+        padding: 14px 0;
+        font-size: 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .scores-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .score-badge {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 800;
+        font-size: 16px;
+        color: hsl(var(--active-theme));
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-card glass-panel-heavy">
+    <div class="trophy-glow"><i class="fa-solid fa-trophy"></i></div>
+    
+    <div style="z-index: 1;">
+        <h1 class="winner-announcement">{{ winner }} Wins!</h1>
+        <p style="color: hsl(var(--text-secondary)); font-size: 14px; margin-top: 5px;">The battle has ended and a victor has emerged.</p>
+    </div>
+
+    <!-- Scores Table of all players -->
+    <div class="scores-table-container">
+        <table class="scores-table">
+            <thead>
+                <tr>
+                    <th>Player</th>
+                    <th style="text-align: right;">Final Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for player in scores %}
+                <tr>
+                    <td style="font-weight: 600; display: flex; align-items: center; gap: 10px;">
+                        <span class="player-dot" style="background: hsl(var(--active-theme)); width: 8px; height: 8px;"></span>
+                        {{ player.name }}
+                    </td>
+                    <td style="text-align: right;" class="score-badge">{{ player.score }} pts</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="2" style="text-align: center; color: hsl(var(--text-secondary)); font-size: 13px;">No scores logged.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Match Statistics -->
+    {% if timer or algo or time_taken or total_cost %}
+    <div class="scores-table-container" style="margin-top: 15px; text-align: left; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+        <h4 style="font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: hsl(var(--text-secondary)); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; margin-bottom: 4px;"><i class="fa-solid fa-square-poll-horizontal"></i> Match Summary</h4>
+        {% if timer %}
+        <div style="display: flex; justify-content: space-between; font-size: 14px;">
+            <span style="color: hsl(var(--text-secondary));">Game Duration (Timer):</span>
+            <strong style="color: hsl(var(--active-theme-alt)); font-family: monospace; font-size: 16px;">{{ timer }}</strong>
+        </div>
+        {% endif %}
+        {% if total_cost %}
+        <div style="display: flex; justify-content: space-between; font-size: 14px;">
+            <span style="color: hsl(var(--text-secondary));">Total Match Cost:</span>
+            <strong style="color: #fbbf24; font-family: monospace; font-size: 16px;">{{ total_cost }}</strong>
+        </div>
+        {% endif %}
+        {% if algo %}
+        <div style="display: flex; justify-content: space-between; font-size: 14px;">
+            <span style="color: hsl(var(--text-secondary));">Search Algorithm:</span>
+            <strong style="color: #fff;">{{ algo }}</strong>
+        </div>
+        {% endif %}
+        {% if time_taken %}
+        <div style="display: flex; justify-content: space-between; font-size: 14px;">
+            <span style="color: hsl(var(--text-secondary));">AI Computation Time:</span>
+            <strong style="color: #fff;">{{ time_taken }}</strong>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Move Path Coordinates -->
+    {% if path %}
+    <div class="scores-table-container" style="margin-top: 15px; text-align: left; padding: 20px;">
+        <h4 style="font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: hsl(var(--text-secondary)); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; margin-bottom: 12px;"><i class="fa-solid fa-route"></i> Traversed Grid Path</h4>
+        <div style="max-height: 120px; overflow-y: auto; background: rgba(0,0,0,0.4); border-radius: 8px; padding: 12px; font-family: monospace; font-size: 12px; line-height: 1.6; color: hsl(var(--active-theme)); word-wrap: break-word; white-space: pre-wrap; border: 1px solid rgba(255,255,255,0.03);">{{ path }}</div>
+    </div>
+    {% endif %}
+
+    <div style="z-index: 1; display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+        <a href="/" class="primary-btn"><i class="fa-solid fa-house"></i> Return to Gaming Hub</a>
+    </div>
+</div>
+{% endblock %}

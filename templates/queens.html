@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}N-Queens - Gaming Hub{% endblock %}
+
+{% block head %}
+<style>
+    :root {
+        --active-theme: var(--theme-queens);
+        --active-theme-alt: var(--theme-queens-alt);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <!-- Sidebar Control Panel -->
+    <aside class="sidebar-panel glass-panel-heavy">
+        <h3 class="panel-title"><i class="fa-solid fa-chess"></i> Controls</h3>
+        
+        <div class="control-group">
+            <label class="control-label">Board Size (N x N)</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="secondary-btn" style="padding: 10px 16px; border-radius: 12px; font-weight: bold; flex: 1;" onclick="adjustBoardN(-1)">-</button>
+                <input type="number" id="boardN" class="control-input" value="8" min="3" max="16" style="text-align: center; flex: 2;" onchange="initChessBoard()">
+                <button class="secondary-btn" style="padding: 10px 16px; border-radius: 12px; font-weight: bold; flex: 1;" onclick="adjustBoardN(1)">+</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label class="control-label">Player Count</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button class="secondary-btn" style="padding: 10px 16px; border-radius: 12px; font-weight: bold; flex: 1;" onclick="adjustPlayerCount(-1)">-</button>
+                <input type="number" id="playerCount" class="control-input" value="2" min="1" max="100" style="text-align: center; flex: 2;" onchange="updatePlayerConfig()">
+                <button class="secondary-btn" style="padding: 10px 16px; border-radius: 12px; font-weight: bold; flex: 1;" onclick="adjustPlayerCount(1)">+</button>
+            </div>
+        </div>
+        
+        <div id="playerConfigs" class="control-group" style="gap: 10px; max-height: 180px; overflow-y: auto; padding-right: 5px;">
+            <!-- Generated dynamically in queens.js -->
+        </div>
+
+        <div class="control-group">
+            <label class="control-label">Algorithms Selector</label>
+            <select id="cspAlgo" class="control-select" onchange="updateAlgorithmHeader()">
+                <option value="BFS">BFS</option>
+                <option value="DFS">DFS</option>
+                <option value="UCS">UCS</option>
+                <option value="ASTAR">A*</option>
+                <option value="GREEDY">Greedy Best First</option>
+                <option value="BACKTRACKING">Backtracking</option>
+                <option value="FORWARD_CHECKING">Forward Checking</option>
+                <option value="CSP">CSP</option>
+                <option value="MINIMAX">Minimax</option>
+                <option value="ALPHA_BETA">Alpha Beta Pruning</option>
+                <option value="MIN_CONFLICTS">Min Conflicts</option>
+                <option value="HMM">HMM (Hidden Markov Model)</option>
+                <option value="BAYES_NET">Bayesian Network</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label class="control-label">AI Difficulty</label>
+            <select id="aiDifficulty" class="control-select">
+                <option value="easy">Easy (Random)</option>
+                <option value="medium" selected>Medium (Greedy CSP)</option>
+            </select>
+        </div>
+
+        <!-- Game stopwatch timer -->
+        <div class="control-group">
+            <label class="control-label"><i class="fa-solid fa-stopwatch"></i> Match Timer</label>
+            <div id="gameTimer" style="font-size: 20px; font-weight: 700; color: hsl(var(--theme-queens-alt)); font-family: monospace; text-align: center; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">00:00</div>
+        </div>
+
+        <!-- Total Match Cost -->
+        <div class="control-group">
+            <label class="control-label"><i class="fa-solid fa-coins"></i> Total Match Cost</label>
+            <div id="totalMatchCost" style="font-size: 20px; font-weight: 700; color: hsl(var(--theme-queens)); font-family: monospace; text-align: center; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">0</div>
+        </div>
+
+        <!-- Min Conflicts Statistics Panel -->
+        <div class="control-group" id="conflictsPanel" style="display: none; background: rgba(239, 68, 68, 0.15); padding: 12px; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.3);">
+            <label class="control-label" style="margin-bottom: 4px; color: #f87171;"><i class="fa-solid fa-triangle-exclamation"></i> Min Conflicts</label>
+            <div id="conflictsValue" style="font-size: 20px; font-weight: 800; text-align: center; color: #f87171;">0</div>
+        </div>
+
+        <!-- Win probabilities panel -->
+        <div class="control-group" id="probabilityPanel" style="display: none; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05);">
+            <label class="control-label" style="margin-bottom: 8px;"><i class="fa-solid fa-chart-pie"></i> Win Probabilities (Bayes)</label>
+            <div id="playerProbabilities" style="display: flex; flex-direction: column; gap: 8px;">
+                <!-- Filled dynamically -->
+            </div>
+        </div>
+
+        <!-- HMM predictions panel -->
+        <div class="control-group" id="hmmPanel" style="display: none; background: rgba(0, 0, 0, 0.2); padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-top: -10px;">
+            <label class="control-label" style="margin-bottom: 8px; color: hsl(var(--active-theme-alt));"><i class="fa-solid fa-clock-rotate-left"></i> Next Step Prediction (HMM)</label>
+            <div id="hmmPredictionValue" style="font-size: 13px; color: white; line-height: 1.4;">
+                <!-- Filled dynamically -->
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button class="primary-btn" id="btnStart" onclick="startGame()"><i class="fa-solid fa-play"></i> Start</button>
+            <button class="secondary-btn" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #f87171;" id="btnStop" onclick="stopGame()" disabled><i class="fa-solid fa-square"></i> Stop</button>
+        </div>
+        
+        <div class="btn-row">
+            <button class="secondary-btn" id="btnHint" onclick="requestHint()" disabled><i class="fa-solid fa-lightbulb"></i> Hint</button>
+            <button class="secondary-btn" onclick="resetGame()"><i class="fa-solid fa-rotate-left"></i> Reset Board</button>
+        </div>
+    </aside>
+
+    <!-- Main Interactive Arena -->
+    <section class="arena-panel">
+        <div class="glass-panel" style="padding: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 28px; color: hsl(var(--theme-queens));" id="algoHeaderTitle"><i class="fa-solid fa-chess-queen"></i> N-Queens</h2>
+            </div>
+            <div id="turnDisplay" style="font-size: 16px; font-weight: 700; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); padding: 10px 20px; border-radius: 12px; display: none;">
+                Active: <span id="activePlayerName" style="color: hsl(var(--theme-queens));">Player 1</span>
+            </div>
+        </div>
+
+        <!-- The Interactive Chessboard Container -->
+        <div class="glass-panel game-board-container" style="background: rgba(0,0,0,0.25);">
+            <div id="boardWrapper" style="width: 100%; aspect-ratio: 1; max-width: 500px;">
+                <div class="chess-board" id="chessBoard" style="width: 100%; height: 100%;">
+                    <!-- Chess cells generated dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Solver & Game Statistics -->
+        <div class="stats-panel-grid">
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statNodes">0</div>
+                <div class="stat-label">Nodes Expanded</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statExplored">0</div>
+                <div class="stat-label">Explored States</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statTime">0.00</div>
+                <div class="stat-label">Execution Time (ms)</div>
+            </div>
+            <div class="stat-box glass-panel">
+                <div class="stat-value" id="statStatus">Ready</div>
+                <div class="stat-label">Engine Status</div>
+            </div>
+        </div>
+
+        <!-- Move History / Solve Path logs -->
+        <div class="glass-panel" style="padding: 25px;">
+            <h4 style="font-size: 16px; margin-bottom: 12px;"><i class="fa-solid fa-list-ul"></i> Move Logs & CSP States</h4>
+            <div class="path-log-panel" id="moveLog">
+                <div style="color: hsl(var(--text-secondary)); font-size: 13px; text-align: center; padding: 20px 0;">No moves performed. Start game.</div>
+            </div>
+        </div>
+
+        <!-- CSP Formulation Panel -->
+        <div class="vdc-container glass-panel">
+            <div class="vdc-box">
+                <div class="vdc-heading">Variables ($X$)</div>
+                <ul class="vdc-list" id="vdcVariables">
+                    <!-- Loaded dynamically from server response -->
+                </ul>
+            </div>
+            <div class="vdc-box">
+                <div class="vdc-heading">Domains ($D$)</div>
+                <ul class="vdc-list" id="vdcDomains">
+                    <!-- Loaded dynamically from server response -->
+                </ul>
+            </div>
+            <div class="vdc-box">
+                <div class="vdc-heading">Constraints ($C$)</div>
+                <ul class="vdc-list" id="vdcConstraints">
+                    <!-- Loaded dynamically from server response -->
+                </ul>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/queens.js') }}"></script>
+{% endblock %}
